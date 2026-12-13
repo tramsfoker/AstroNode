@@ -26,3 +26,6 @@ service-account*.json
 # Not: app/google-services.json bilerek repoda tutuluyor (CI derlemesi için gerekli).
 # İçindeki API anahtarı gizli değildir; güvenlik Firestore kuralları + App Check +
 # Cloud Console'daki API anahtarı kısıtlamaları ile sağlanır.
+
+# Veri dışa aktarımları (kişisel veri içerebilir)
+*.xlsx
