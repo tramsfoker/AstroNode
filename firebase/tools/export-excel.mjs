@@ -200,10 +200,22 @@ line('Test ölçümleri', '"Test ölçümü mü?" = Evet olan satırlar deneme a
 line('Sütun adları', 'Başlık hücresinin üstüne gelince veritabanındaki asıl alan adı görünür.');
 line('Filtre', 'Her sayfada başlık satırında filtre okları var; ilk satır kaydırırken sabit kalır.');
 
-await wb.xlsx.writeFile(OUT);
-console.log(`\nYazıldı: ${OUT}${FULL ? '  (UYARI: kişisel veriler içerir)' : ''}`);
-if (report && REPORT) {
-  writeFileSync(REPORT_OUT, renderReportHtml(report));
-  console.log(`Yazıldı: ${REPORT_OUT}  (çift tıklayıp tarayıcıda aç)`);
+// Dosya Excel'de/tarayıcıda açıksa Windows üzerine yazdırmaz (EBUSY/EPERM): saat ekli yeni adla yaz.
+async function writeSafely(path, write) {
+  try { await write(path); return path; } catch (e) {
+    if (!['EBUSY', 'EPERM', 'EACCES'].includes(e.code)) throw e;
+    const alt = path.replace(/(\.\w+)$/, `-${new Date().toTimeString().slice(0, 5).replace(':', '')}$1`);
+    console.log(`\n"${path}" açık olduğu için üzerine yazılamadı (dosyayı kapatabilirsin). Yeni adla yazılıyor: ${alt}`);
+    await write(alt); return alt;
+  }
 }
+
+console.log('');
+if (report && REPORT) {
+  const html = renderReportHtml(report);
+  const p = await writeSafely(REPORT_OUT, async (f) => writeFileSync(f, html));
+  console.log(`Yazıldı: ${p}  (çift tıklayıp tarayıcıda aç)`);
+}
+const xlsxPath = await writeSafely(OUT, (f) => wb.xlsx.writeFile(f));
+console.log(`Yazıldı: ${xlsxPath}${FULL ? '  (UYARI: kişisel veriler içerir)' : ''}`);
 process.exit(0);
